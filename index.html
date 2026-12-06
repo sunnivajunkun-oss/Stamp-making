@@ -9,10 +9,10 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#">
+  <div class="brand">
     <span class="brand-mark">S</span>
     <span>Stamp making <small>MAKE A LITTLE MEMORY</small></span>
-  </a>
+  </div>
   <span class="edition">把喜欢，留在方寸之间。</span>
   <button class="primary" id="export-top">生成图片 ↗</button>
 </header>
@@ -136,7 +136,10 @@
           <div class="field-heading">选中元素 <span id="element-name"></span></div>
           <div id="text-controls">
             <label>文字内容<textarea id="text" rows="2" maxlength="500"></textarea></label>
-            <label>内置字体<select id="font"></select></label>
+            <label for="font-picker-open">内置字体</label><button type="button" id="font-picker-open" class="font-picker-open" aria-expanded="false" aria-controls="font-picker"><span id="font-current-name">系统黑体</span><span id="font-picker-toggle-label">选择字体 ▾</span></button><select id="font" hidden aria-hidden="true" tabindex="-1"></select><div id="font-picker" class="font-picker" hidden>
+<div id="font-grid" class="font-grid" role="group" aria-label="内置字体"></div>
+<p id="font-picker-status" class="font-picker-status" role="status" aria-live="polite"></p>
+</div>
             <div class="text-options">
               <label>字号<input id="font-size" type="number" min="8" max="200" value="28"></label>
               <label>颜色<input id="text-color" type="color" value="#222222"></label>
