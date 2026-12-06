@@ -13,25 +13,25 @@ window.STAMP_FONTS = [
     "id": "wencang",
     "name": "问藏书房",
     "family": "WenCang",
-    "source": "./fonts/问藏书房.woff"
+    "source": "./fonts/WenCangShuFang.woff"
   },
   {
     "id": "zhushi-bold",
     "name": "杨任东竹石体 Bold",
     "family": "YRDZSTBold",
-    "source": "./fonts/杨任东竹石体-Bold.wof"
+    "source": "./fonts/YangRenDongZhuShiTi-Bold.woff"
   },
   {
     "id": "youshe-title",
     "name": "优设标题黑",
     "family": "YouSheBiaoTiHei",
-    "source": "./fonts/优设标题黑.woff"
+    "source": "./fonts/YouSheBiaoTiHei.woff"
   },
   {
     "id": "youshe-body",
     "name": "优设好身体",
     "family": "YouSheHaoShenTi",
-    "source": "./fonts/优设好身体.woff"
+    "source": "./fonts/YouSheHaoShenTi.woff"
   },
   {
     "id": "arkhip",
@@ -79,13 +79,13 @@ window.STAMP_FONTS = [
     "id": "mosk-800",
     "name": "Mosk Extra-Bold (英文)",
     "family": "MoskExtraBold",
-    "source": "./fonts/Mosk Extra-Bold 800.woff"
+    "source": "./fonts/Mosk-Extra-Bold-800.woff"
   },
   {
     "id": "mosk-100",
     "name": "Mosk Thin (英文)",
     "family": "MoskThin",
-    "source": "./fonts/Mosk Thin 100.woff"
+    "source": "./fonts/Mosk-Thin-100.woff"
   },
   {
     "id": "repair-light",

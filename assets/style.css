@@ -623,3 +623,11 @@ input[type=color] { display: none; }
   .upload { padding: 10px 12px; }
   .section-tabs { margin: 12px 0 12px; }
 }
+
+/* Inline font gallery, contained in the existing editing drawer. */
+.font-picker-open{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;margin-top:6px;padding:12px;min-width:0}.font-picker-open>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:10px}.font-picker-open>span:last-child{font-size:11px;white-space:nowrap;color:#74706f}
+.font-picker{margin:10px 0 14px;padding:10px;background:#f7faf9;border:1px solid #e0e7e4;border-radius:16px}
+.font-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:7px;max-height:340px;overflow-y:auto;min-height:0;padding:2px;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+.font-card{position:relative;min-width:0;min-height:96px;padding:9px 4px 7px;background:#eeede9;border:2px solid transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:normal}
+.font-card:hover{background:#e8e5ed}.font-card[aria-pressed=true]{border-color:#9573bf;background:#eee5fa;box-shadow:inset 0 0 0 2px #faf9f6}.font-card:focus{outline:2px solid #9573bf;outline-offset:-2px}.font-card-sample{font-size:27px;line-height:1.4;display:block}.font-card-name{font:10px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:block;max-width:100%;overflow-wrap:break-word;margin-top:6px;color:#5d5b57}.font-card-note{font-size:9px;line-height:1.3;color:#897d73;margin-top:3px}.font-card-note:empty{display:none}.font-picker-status{font-size:11px;color:#77736e;margin:8px 2px 0}.font-picker-status:empty{display:none}
+@media(min-width:420px) and (max-width:760px){.font-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

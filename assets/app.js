@@ -1,17 +1,5 @@
 'use strict';
 (() => {
-function wireEvents(root) {
-  [root].concat(Array.from(root.querySelectorAll ? root.querySelectorAll('*') : [])).forEach(function(el) {
-    ['click', 'input', 'change', 'blur', 'keydown', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(event) {
-      var fn = el['on' + event];
-      if (typeof fn === 'function') {
-        el['on' + event] = null;
-        el.addEventListener(event, fn);
-      }
-    });
-  });
-}
-
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -430,8 +418,7 @@ function refreshList() {
     const b = document.createElement('button');
     b.textContent = e.type === 'text' ? (e.text || '空文字') : names[e.type];
     b.className = e.id === state.selected ? 'active' : '';
-    b.onclick = () => choose(e.id);
-    wireEvents(b);
+    b.addEventListener('click', () => choose(e.id));
     list.append(b);
   }
 }
@@ -452,6 +439,7 @@ function choose(id) {
     if (e.type === 'text') {
       $('text').value = e.text;
       $('font').value = e.fontId;
+      syncFontPicker();
       $('font-size').value = e.size;
       $('text-color').value = e.color;
 			$('vertical').textContent = e.vertical ? '↔ 横排' : '↕ 竖排';
@@ -487,16 +475,16 @@ for (const id of ['width', 'height']) {
   $(id).addEventListener('change', () => resize($('width').value, $('height').value));
 }
 if ($('width-range')) {
-  $('width-range').oninput = e => resize(e.target.value, state.h);
+  $('width-range').addEventListener('input', e => resize(e.target.value, state.h));
 }
 if ($('height-range')) {
-  $('height-range').oninput = e => resize(state.w, e.target.value);
+  $('height-range').addEventListener('input', e => resize(state.w, e.target.value));
 }
 
 // 手机端底部半屏抽屉折叠/展开控制
 if ($('drawer-toggle')) {
   let drawerState = 'normal';
-  $('drawer-toggle').onclick = () => {
+  $('drawer-toggle').addEventListener('click', () => {
     const panel = $('control-panel');
     if (drawerState === 'normal') {
       drawerState = 'collapsed';
@@ -509,30 +497,30 @@ if ($('drawer-toggle')) {
       $('drawer-toggle').textContent = '收起 ▾';
     }
     setTimeout(render, 280);
-  };
+  });
 }
 
-document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => resize(...b.dataset.size.split(',')));
-document.querySelectorAll('[data-section]').forEach(b => b.onclick = () => showSection(b.dataset.section));
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => resize(...b.dataset.size.split(','))));
+document.querySelectorAll('[data-section]').forEach(b => b.addEventListener('click', () => showSection(b.dataset.section)));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
   state.mode = b.dataset.mode;
   document.querySelectorAll('[data-mode]').forEach(n => n.setAttribute('aria-pressed', n === b));
   $('stub-settings').hidden = state.mode !== 'double';
   render();
-});
-document.querySelectorAll('[data-border]').forEach(b => b.onclick = () => {
+}));
+document.querySelectorAll('[data-border]').forEach(b => b.addEventListener('click', () => {
   state.border = b.dataset.border;
   document.querySelectorAll('[data-border]').forEach(n => n.setAttribute('aria-pressed', n === b));
   render();
-});
+}));
 
-$('paper-width').oninput = e => { state.paper = +e.target.value; render(); };
-$('stub-ratio').oninput = e => { state.stub = e.target.value / 100; $('stub-value').textContent = e.target.value + '%'; render(); };
-$('zoom').oninput = e => { state.zoom = +e.target.value; render(); };
-$('reset-image').onclick = () => { state.zoom = 1; state.x = state.y = 0; render(); };
-$('image-mode').onclick = () => choose(null);
+$('paper-width').addEventListener('input', e => { state.paper = +e.target.value; render(); });
+$('stub-ratio').addEventListener('input', e => { state.stub = e.target.value / 100; $('stub-value').textContent = e.target.value + '%'; render(); });
+$('zoom').addEventListener('input', e => { state.zoom = +e.target.value; render(); });
+$('reset-image').addEventListener('click', () => { state.zoom = 1; state.x = state.y = 0; render(); });
+$('image-mode').addEventListener('click', () => choose(null));
 
-$('image-upload').onchange = async e => {
+$('image-upload').addEventListener('change', async e => {
   const file = e.target.files[0];
   if (!file) return;
   const version = ++imageVersion;
@@ -543,8 +531,8 @@ $('image-upload').onchange = async e => {
     const im = await new Promise((resolve, reject) => {
       const i = new Image();
       const timer = setTimeout(() => reject(Error('图片读取超时，请换一张 JPG 或 PNG')), 20000);
-      i.onload = () => { clearTimeout(timer); resolve(i); };
-      i.onerror = () => { clearTimeout(timer); reject(Error('无法读取此格式，请选择 JPG、PNG 或 WebP')); };
+      i.addEventListener('load', () => { clearTimeout(timer); resolve(i); });
+      i.addEventListener('error', () => { clearTimeout(timer); reject(Error('无法读取此格式，请选择 JPG、PNG 或 WebP')); });
       i.src = url;
     });
     if (version !== imageVersion) return;
@@ -560,7 +548,7 @@ $('image-upload').onchange = async e => {
     if (version === imageVersion) imageLoading = false;
     e.target.value = '';
   }
-};
+});
 
 function timeout(p, ms, message) {
   return new Promise((resolve, reject) => {
@@ -590,78 +578,143 @@ fonts.forEach(f => {
   o.textContent = f.name;
   $('font').append(o);
 });
-$('font').onchange = async () => {
+// FontFace accepts WOFF/WOFF2/OTF/TTF sources; package upload rules are separate.
+const fontCards = new Map();
+let previewQueue = [], previewActive = 0;
+function syncFontPicker() {
+  const e = selected(), id = e && e.type === 'text' ? e.fontId : $('font').value;
+  const f = fonts.find(item => item.id === id);
+  $('font-current-name').textContent = f ? f.name : '选择字体';
+  fontCards.forEach((card, key) => card.setAttribute('aria-pressed', String(key === id)));
+}
+function closeFontPicker() {
+  $('font-picker').hidden = true;
+  $('font-picker-open').setAttribute('aria-expanded', 'false');
+  $('font-picker-toggle-label').textContent = '选择字体 ▾';
+  previewQueue = [];
+}
+function pumpFontPreviews() {
+  while (previewActive < 2 && previewQueue.length && !$('font-picker').hidden) {
+    const f = previewQueue.shift(), card = fontCards.get(f.id);
+    if (card.dataset.loaded === 'yes') continue;
+    previewActive++;
+    card.querySelector('.font-card-note').textContent = '加载中…';
+    loadFont(f).then(family => {
+      card.querySelector('.font-card-sample').style.fontFamily = (['serif', 'sans-serif', 'monospace'].includes(family) ? family : JSON.stringify(family)) + ', sans-serif';
+      card.querySelector('.font-card-sample').style.fontWeight = f.weight || 'normal';
+      card.dataset.loaded = 'yes';
+      card.querySelector('.font-card-note').textContent = '';
+    }, () => {
+      card.querySelector('.font-card-note').textContent = '预览失败，点选重试';
+    }).then(() => { previewActive--; pumpFontPreviews(); });
+  }
+}
+async function applyPickedFont(f) {
   const e = selected();
-  if (!e || e.type !== 'text') return;
-  const id = $('font').value, f = fonts.find(f => f.id === id), token = Symbol();
+  if (!e || selected() !== e || e.type !== 'text') return;
+  const token = Symbol();
   e.fontRequest = token;
   pendingFonts++;
-  $('font-status').textContent = '正在加载字体…';
+  $('font-picker-status').textContent = '正在应用：' + f.name;
   try {
     const family = await loadFont(f);
-    if (e.fontRequest === token) {
-      e.family = family;
-      e.fontId = id;
-      $('font-status').textContent = '字体已加载';
-      render();
-    }
+    if (e.fontRequest !== token || selected() !== e) return;
+    e.family = family;
+    e.fontId = f.id;
+    $('font').value = f.id;
+    $('font-status').textContent = '已应用：' + f.name;
+    syncFontPicker();
+    render();
+    $('font-picker-status').textContent = '';
   } catch (err) {
     if (e.fontRequest === token) {
-      $('font').value = e.fontId;
+      $('font-picker-status').textContent = '字体加载失败，请点选重试或选择其他字体';
       $('font-status').textContent = err.message;
-      status('字体加载失败，保留原字体', true);
     }
-  } finally {
-    pendingFonts--;
-  }
-};
+  } finally { pendingFonts--; }
+}
+fonts.forEach(f => {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'font-card';
+  card.setAttribute('aria-label', f.name);
+  card.setAttribute('aria-pressed', 'false');
+  const sample = document.createElement('span');
+  sample.className = 'font-card-sample';
+  sample.textContent = f.preview || (/英文/.test(f.name) ? 'Aa' : '字体');
+  const name = document.createElement('span');
+  name.className = 'font-card-name';
+  name.textContent = f.name;
+  const note = document.createElement('span');
+  note.className = 'font-card-note';
+  card.appendChild(sample); card.appendChild(name); card.appendChild(note);
+  card.addEventListener('click', () => applyPickedFont(f));
+  fontCards.set(f.id, card);
+  $('font-grid').appendChild(card);
+});
+$('font-picker-open').addEventListener('click', () => {
+  if (!$('font-picker').hidden) { closeFontPicker(); return; }
+  const e = selected();
+  if (!e || e.type !== 'text') return;
+  $('font-picker').hidden = false;
+  $('font-picker-open').setAttribute('aria-expanded', 'true');
+  $('font-picker-toggle-label').textContent = '收起字体 ▴';
+  $('font-picker-status').textContent = '';
+  syncFontPicker();
+  previewQueue = fonts.slice();
+  pumpFontPreviews();
+});
+$('font-picker').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeFontPicker(); $('font-picker-open').focus(); }
+});
+syncFontPicker();
 
-document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => {
   if (state.elements.length >= 50) { status('最多添加 50 个元素', true); return; }
   const type = b.dataset.add;
   const f = fonts[0] || { id: 'sans', family: 'sans-serif' };
   const e = {
     id: nextId++, type,
     x: type === 'text' ? layout().pad + imageWidth() / 2 : state.w * .7,
-    y: state.h / 2, horizontal: false, rot: 0, radius: 10,
+    y: state.h / 2, horizontal: false, vertical: false, rot: 0, radius: 10,
     text: '把这一刻寄给未来', size: 28, color: '#222222',
     fontId: f.id, family: f.family
   };
   state.elements.push(e);
   choose(e.id);
-});
+}));
 
-$('text').oninput = e => {
+$('text').addEventListener('input', e => {
   const s = selected();
   if (s && s.type === 'text') { s.text = e.target.value; refreshList(); render(); }
-};
-$('font-size').onchange = e => {
+});
+$('font-size').addEventListener('change', e => {
   const s = selected();
   if (s) { s.size = clamp(+e.target.value || 28, 8, 200); e.target.value = s.size; render(); }
-};
-$('rotate').onclick = () => {
+});
+$('rotate').addEventListener('click', () => {
   const e = selected();
   if (!e) return;
   if (e.type === 'text') e.rot = (e.rot + 90) % 360;
   else e.horizontal = !e.horizontal;
   render();
-};
-$('vertical').onclick = () => {
+});
+$('vertical').addEventListener('click', () => {
   const e = selected();
   if (!e || e.type !== 'text') return;
   e.vertical = !e.vertical;
   $('vertical').textContent = e.vertical ? '↔ 横排' : '↕ 竖排';
   $('vertical').classList.toggle('lilac', e.vertical);
   render();
-};
-$('hole-size').onclick = () => {
+});
+$('hole-size').addEventListener('click', () => {
   const e = selected();
   if (e) { e.radius = e.radius === 10 ? 20 : 10; render(); }
-};
-$('delete').onclick = () => {
+});
+$('delete').addEventListener('click', () => {
   state.elements = state.elements.filter(e => e.id !== state.selected);
   choose(null);
-};
+});
 
 function point(ev) {
   const r = $('preview').getBoundingClientRect();
@@ -679,14 +732,14 @@ function baseline() {
 }
 
 const cv = $('preview');
-cv.onpointerdown = ev => {
+cv.addEventListener('pointerdown', ev => {
   ev.preventDefault();
   cv.focus({ preventScroll: true });
   cv.setPointerCapture(ev.pointerId);
   pointers.set(ev.pointerId, point(ev));
   baseline();
-};
-cv.onpointermove = ev => {
+});
+cv.addEventListener('pointermove', ev => {
   if (!pointers.has(ev.pointerId) || !gesture) return;
   ev.preventDefault();
   pointers.set(ev.pointerId, point(ev));
@@ -707,13 +760,13 @@ cv.onpointermove = ev => {
     }
   }
   render();
-};
+});
 function release(ev) { pointers.delete(ev.pointerId); baseline(); }
-cv.onpointerup = release;
-cv.onpointercancel = release;
-cv.onlostpointercapture = release;
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', release);
+cv.addEventListener('lostpointercapture', release);
 
-cv.onkeydown = ev => {
+cv.addEventListener('keydown', ev => {
   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete'].includes(ev.key)) return;
   ev.preventDefault();
   if (ev.key === 'Delete') { if (selected()) $('delete').click(); return; }
@@ -722,36 +775,20 @@ cv.onkeydown = ev => {
   e.y += ev.key === 'ArrowDown' ? n : ev.key === 'ArrowUp' ? -n : 0;
   if (selected()) { e.x = clamp(e.x, 0, state.w); e.y = clamp(e.y, 0, state.h); }
   render();
-};
+});
 
 function diagnostic(stage, err = '') {
+  const album = window.StampAlbum;
   const text = [
-    `Stamp making 网页通用版 | ${stage}`,
+    `Stamp making 小工具版 | ${stage}`,
     `尺寸: ${state.w}×${state.h} / ${$('export-scale').value}x`,
     `边框: ${state.border}`,
     `照片: ${state.img ? '已读取' : '未上传'}`,
-    `图片传递: ${preparedImage ? preparedImage.route : '浏览器直接下载'}`,
+    `端能力: ${album && album.available() ? 'xhs.miniTool 已就绪' : '预览模式'}`,
+    `图片传递: ${preparedImage ? preparedImage.route : '未准备'}`,
     `错误: ${err || '无'}`
   ].join('\n');
   $('diagnostics').textContent = text;
-}
-
-function downloadDataUrl(dataUrl, filename) {
-  const parts = dataUrl.split(',');
-  const mime = (parts[0].match(/:(.*?);/) || [null, 'image/png'])[1];
-  const bstr = atob(parts[1]);
-  let n = bstr.length;
-  const u8arr = new Uint8Array(n);
-  while (n--) u8arr[n] = bstr.charCodeAt(n);
-  const blob = new Blob([u8arr], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 async function generate() {
@@ -778,13 +815,19 @@ async function generate() {
     $('export-dialog').hidden = false;
     document.body.style.overflow = 'hidden';
     $('close-export').focus();
-    preparedImage = { filePath: data, route: '浏览器下载', version: 'Web' };
+    const album = window.StampAlbum;
+    preparedImage = album ? await album.prepare(data, size) : { filePath: data, route: '本地预览', canSave: false };
     $('save-album').disabled = false;
-    $('save-status').textContent = '点击下方按钮直接下载图片（手机端也可长按上方图片保存到相册）。';
+    if (preparedImage.canSave) {
+      $('save-status').textContent = '生成后点击下方“保存到相册”，按提示允许相册权限即可保存。';
+    } else {
+      $('save-status').textContent = '当前为浏览器预览环境，请长按或右键上方图片保存；在小红书内点击按钮可直接存入相册。';
+    }
     diagnostic('准备就绪');
     status('PNG 已生成，请在成品面板保存');
   } catch (err) {
-    const msg = err && err.message ? err.message : String(err);
+    const album = window.StampAlbum;
+    const msg = album ? album.detail(err) : (err && err.message ? err.message : String(err));
     status('生成失败：' + msg, true);
     diagnostic('生成失败', msg);
   } finally {
@@ -792,28 +835,31 @@ async function generate() {
     $('export').disabled = $('export-top').disabled = false;
   }
 }
-$('export').onclick = generate;
-$('export-top').onclick = generate;
+$('export').addEventListener('click', generate);
+$('export-top').addEventListener('click', generate);
 
-$('save-album').onclick = async () => {
+$('save-album').addEventListener('click', async () => {
   if (albumBusy || !preparedImage) return;
   albumBusy = true;
   $('save-album').disabled = true;
   $('close-export').disabled = true;
   try {
-    downloadDataUrl(preparedImage.filePath, `stamp-${Date.now()}.png`);
-    $('save-status').textContent = '已触发浏览器下载！手机端若未自动存入相册，可直接长按上方预览图选择“存储到“照片”/保存图片”。';
-    diagnostic('浏览器下载已触发');
+    const album = window.StampAlbum;
+    if (!album) throw Error('保存模块未加载');
+    await album.save(preparedImage);
+    $('save-status').textContent = '已保存到系统相册！';
+    diagnostic('保存成功');
   } catch (err) {
-    const reason = err && err.message ? err.message : String(err);
-    $('save-status').textContent = '下载未完成：' + reason + '。请直接长按或右键上方图片保存。';
+    const album = window.StampAlbum;
+    const reason = album ? album.detail(err) : (err && err.message ? err.message : String(err));
+    $('save-status').textContent = '保存未完成：' + reason;
     diagnostic('保存失败', reason);
   } finally {
     albumBusy = false;
     $('save-album').disabled = false;
     $('close-export').disabled = false;
   }
-};
+});
 
 function close() {
   if (albumBusy || exportBusy) return;
@@ -821,8 +867,8 @@ function close() {
   document.body.style.overflow = '';
   if (lastFocus) lastFocus.focus();
 }
-$('close-export').onclick = close;
-$('export-dialog').onclick = e => { if (e.target === $('export-dialog')) close(); };
+$('close-export').addEventListener('click', close);
+$('export-dialog').addEventListener('click', e => { if (e.target === $('export-dialog')) close(); });
 document.addEventListener('keydown', e => {
   if ($('export-dialog').hidden) return;
   if (e.key === 'Escape') close();
@@ -925,8 +971,7 @@ function setupColor(id, label, apply) {
     b.dataset.color = color;
     b.style.background = color;
     b.setAttribute('aria-label', label + ' ' + color);
-    b.onclick = () => { activeDotIndex = -1; commit(color); };
-    wireEvents(b);
+    b.addEventListener('click', () => { activeDotIndex = -1; commit(color); });
     palette.append(b);
     return b;
   });
@@ -944,12 +989,13 @@ function setupColor(id, label, apply) {
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
   copyBtn.className = 'muhan-copy-btn';
-  copyBtn.textContent = '复制';
-  copyBtn.onclick = () => {
-    if (navigator.clipboard) navigator.clipboard.writeText(hexInput.value);
-    copyBtn.textContent = '已复制';
-    setTimeout(() => copyBtn.textContent = '复制', 1200);
-  };
+  copyBtn.textContent = '全选';
+  copyBtn.addEventListener('click', () => {
+    hexInput.focus();
+    hexInput.select();
+    copyBtn.textContent = '已选中';
+    setTimeout(() => copyBtn.textContent = '全选', 1200);
+  });
   banner.append(hexInput, copyBtn);
   root.append(banner);
 
@@ -1028,20 +1074,22 @@ function setupColor(id, label, apply) {
   }
 
   let wheelDragging = false;
-  wheelCanvas.onpointerdown = ev => {
+  wheelCanvas.addEventListener('pointerdown', ev => {
     ev.preventDefault();
     wheelDragging = true;
     wheelCanvas.setPointerCapture(ev.pointerId);
     pickFromWheel(ev);
-  };
-  wheelCanvas.onpointermove = ev => {
+  });
+  wheelCanvas.addEventListener('pointermove', ev => {
     if (!wheelDragging) return;
     ev.preventDefault();
     pickFromWheel(ev);
-  };
-  wheelCanvas.onpointerup = wheelCanvas.onpointercancel = () => { wheelDragging = false; };
+  });
+  const stopWheelDrag = () => { wheelDragging = false; };
+  wheelCanvas.addEventListener('pointerup', stopWheelDrag);
+  wheelCanvas.addEventListener('pointercancel', stopWheelDrag);
 
-  brightSlider.oninput = () => {
+  brightSlider.addEventListener('input', () => {
     brightness = +brightSlider.value / 100;
     dots = buildWheelDots(wheelSize, brightness);
     if (activeDotIndex >= 0 && dots[activeDotIndex]) {
@@ -1049,13 +1097,13 @@ function setupColor(id, label, apply) {
     } else {
       drawWheel($(id).value);
     }
-  };
+  });
 
-  triggerBtn.onclick = () => {
+  triggerBtn.addEventListener('click', () => {
     root.hidden = !root.hidden;
     triggerArrow.textContent = root.hidden ? '▾' : '▴';
     if (!root.hidden) drawWheel($(id).value);
-  };
+  });
 
   function commit(color) {
     syncColor(id, color);
@@ -1063,7 +1111,7 @@ function setupColor(id, label, apply) {
     render();
   }
 
-  hexInput.oninput = () => {
+  hexInput.addEventListener('input', () => {
     const color = normalizeHex(hexInput.value);
     if (color) {
       activeDotIndex = -1;
@@ -1073,23 +1121,19 @@ function setupColor(id, label, apply) {
     } else {
       note.textContent = '请输入 3 或 6 位色号，如 #F3ECD6';
     }
-  };
-  hexInput.onchange = () => {
+  });
+  hexInput.addEventListener('change', () => {
     const color = normalizeHex(hexInput.value);
     if (color) commit(color);
-  };
+  });
 
   colorWidgets.set(id, { triggerDot, triggerText, banner, hexInput, note, swatches, drawWheel });
   syncColor(id, picker.value);
-  wireEvents(root);
-  wireEvents(triggerBtn);
 }
 
 setupColor('stub-color', '副券', color => state.stubColor = color);
 setupColor('paper-color', '纸边', color => state.paperColor = color);
 setupColor('text-color', '文字', color => { const e = selected(); if (e) e.color = color; });
-
-wireEvents(document.body);
 window.addEventListener('resize', render);
 if (typeof ResizeObserver === 'function') new ResizeObserver(render).observe($('stage'));
 requestAnimationFrame(render);
